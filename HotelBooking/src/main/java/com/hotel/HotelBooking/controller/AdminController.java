@@ -85,26 +85,20 @@ public class AdminController {
     @PostMapping("/saveCategory")
     public String saveCategory(@ModelAttribute Category category, @RequestParam("file") MultipartFile file,
                                HttpSession session) throws IOException {
-        // Lấy tên hình ảnh từ tệp tải lên hoặc gán là "default.jpg" nếu không có tệp
         String imageName = (file != null && !file.isEmpty()) ? file.getOriginalFilename() : "default.jpg";
         category.setImageName(imageName);
-        // Kiểm tra xem danh mục đã tồn tại chưa
         Boolean existCategory = categoryService.existCategory(category.getName());
         if (existCategory == null) {
             session.setAttribute("errorMsg", "Internal error occurred while checking category existence");
         } else if (existCategory) {
             session.setAttribute("errorMsg", "Category Name already exists");
         } else {
-            // Lưu danh mục vào cơ sở dữ liệu
             Category saveCategory = categoryService.saveCategory(category);
             if (ObjectUtils.isEmpty(saveCategory)) {
                 session.setAttribute("errorMsg", "Not saved! Internal server error");
             } else {
-                // Lưu tệp hình ảnh vào thư mục đúng
                 File saveFile = new ClassPathResource("static/img/HinhAnh/Ecommerce Spring Boot/category_img").getFile();
-                // Tạo đường dẫn tệp để lưu hình ảnh
                 Path path = Paths.get(saveFile.getAbsolutePath() + File.separator + imageName);
-                // Sao chép tệp hình ảnh vào đường dẫn đã chỉ định
                 Files.copy(file.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING);
                 session.setAttribute("succMsg", " Category Saved successfully");
             }
@@ -127,7 +121,6 @@ public class AdminController {
         if (!ObjectUtils.isEmpty(updateCategory)) {
             if (!file.isEmpty()) {
                 File saveFile = new ClassPathResource("static/img/HinhAnh/Ecommerce Spring Boot/category_img").getFile();
-                // Kiểm tra và tạo thư mục nếu chưa tồn tại
                 if (!saveFile.exists()) {
                     saveFile.mkdirs();
                 }
@@ -156,39 +149,29 @@ public class AdminController {
 
     @GetMapping("/loadAddRoom")
     public String loadAddRoom(Model model) {
-        List<Category> categories = categoryService.getAllCategory(); // Giả sử bạn có một service để lấy danh sách category
-        model.addAttribute("categories", categories); // Thêm danh sách vào mô hình với tên là "categories"
-        return "/admin/add_room"; // Trả về view "add_room.html"
+        List<Category> categories = categoryService.getAllCategory();
+        model.addAttribute("categories", categories);
+        return "/admin/add_room";
     }
 
 
     @PostMapping("/saveRoom")
     public String saveRoom(@ModelAttribute Room room, @RequestParam("file") MultipartFile image,
                            HttpSession session) throws IOException {
-        // Kiểm tra xem tệp hình ảnh có rỗng không và đặt tên mặc định nếu cần
         String imageName = image.isEmpty() ? "default.jpg" : image.getOriginalFilename();
-        // Thiết lập hình ảnh cho sản phẩm
         room.setImage(imageName);
-        // Lưu sản phẩm vào dịch vụ
         Room saveRoom = roomService.saveRoom(room);
         if (!ObjectUtils.isEmpty(saveRoom)) {
-            // Lấy thư mục nơi lưu hình ảnh
             File saveDir = new ClassPathResource("static/img/HinhAnh/Ecommerce Spring Boot/category_img").getFile();
-            // Kiểm tra xem thư mục có tồn tại không, nếu không thì tạo nó
             if (!saveDir.exists()) {
-                saveDir.mkdirs(); // Tạo thư mục nếu chưa tồn tại
+                saveDir.mkdirs();
             }
-            // Xây dựng đường dẫn lưu tệp hình ảnh
             Path path = Paths.get(saveDir.getAbsolutePath() + File.separator + imageName);
-            // Sao chép tệp hình ảnh vào thư mục
             Files.copy(image.getInputStream(), path, StandardCopyOption.REPLACE_EXISTING);
-            // Thêm thông báo thành công vào phiên
             session.setAttribute("succMsg", "Room Saved Successfully");
         } else {
-            // Thêm thông báo lỗi vào phiên
             session.setAttribute("errorMsg", "Something went wrong on the server");
         }
-        // Chuyển hướng về trang thêm phòng
         return "redirect:/admin/loadAddRoom";
     }
 
@@ -299,7 +282,6 @@ public class AdminController {
     public String loadAllUser(Model m, String ch) {
         List<User> users = userService.getUsers("ROLE_USER");
         List<User> users1 = userService.getUsers("ROLE_ADMIN");
-        // In ra số lượng phòng để kiểm tra
         System.out.println("Số lượng phòng: " + (users != null ? users.size() : 0));
         m.addAttribute("users", users);
         m.addAttribute("users1", users1);
@@ -364,11 +346,11 @@ public class AdminController {
             for (RoomOrderReport report : reports) {
                 double percentage = (double) report.getNumberOfOrders() / totalOrders * 100;
                 percentage = Math.round(percentage);
-                report.setPercentage(percentage);  // Đặt giá trị phần trăm vào DTO
+                report.setPercentage(percentage);
             }
         }
         ObjectMapper objectMapper = new ObjectMapper();
-        String reportsJson = objectMapper.writeValueAsString(reports);  // Chuyển đổi thành JSON
+        String reportsJson = objectMapper.writeValueAsString(reports);
         model.addAttribute("reportsJson", reportsJson);
         model.addAttribute("reports", reports);
         List<RoomOrderReport> dailyRevenue = roomOrderRepository.findDailyRevenue();
